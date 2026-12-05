@@ -9,6 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip project (newest ascii-live*.zip wins)
         run: ls -1 ascii-live*.zip | sort -r | while IFS= read -r z; do unzip -qo "$z"; done
+      - name: Signing key (from repository secret)
+        env:
+          KS: ${{ secrets.ASCII_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ascii-live/app/ascii-live.jks; else echo "No signing secret - temporary key will be used"; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
