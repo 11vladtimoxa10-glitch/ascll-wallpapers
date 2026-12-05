@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
+      - name: Unzip project (newest ascii-live*.zip wins)
         run: ls -1 ascii-live*.zip | sort -r | while IFS= read -r z; do unzip -qo "$z"; done
       - uses: actions/setup-java@v4
         with:
@@ -17,12 +17,26 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
-      - name: Build debug APK
+      - name: Build debug APKs (wallpaper + icon pack)
         working-directory: ascii-live
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+      - name: Build release APK (does not block the debug build)
+        continue-on-error: true
+        working-directory: ascii-live
+        run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: ascii-live-debug-apk
           path: ascii-live/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascii-live-release-apk
+          path: ascii-live/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ascii-icons-debug-apk
+          path: ascii-live/iconpack/build/outputs/apk/debug/iconpack-debug.apk
+          if-no-files-found: warn
