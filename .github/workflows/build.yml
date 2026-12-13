@@ -2,9 +2,16 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a GitHub Release with the release APK"
+        type: boolean
+        default: false
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project (newest ascii-live*.zip wins)
@@ -40,3 +47,12 @@ jobs:
           name: ascii-live-release-apk
           path: ascii-live/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: warn
+      - name: Publish release (manual run with publish=true, or commit message contains [release])
+        if: ${{ inputs.publish == true || contains(github.event.head_commit.message, '[release]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP "versionName '\K[^']+" ascii-live/app/build.gradle)
+          cp ascii-live/app/build/outputs/apk/release/app-release.apk "ascii-live-v$V.apk"
+          gh release create "v$V" "ascii-live-v$V.apk" --title "ASCII Live v$V" --target "${{ github.sha }}" \
+            --notes "Release APK (R8, signed with the project key). Install over the previous version."
